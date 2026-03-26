@@ -1,0 +1,817 @@
+{
+  "info": {
+    "name": "RJR Autoparts API",
+    "description": "API for autoparts store: inventory, reports, products, POS, users, roles, employees, audit. All API routes use base path /api/v1. Set collection variable base_url (e.g. http://localhost:8000). Use Login to set access_token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "access_token", "value": "" },
+    { "key": "refresh_token", "value": "", "description": "Set from Login response; use in Refresh request." }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/health/live",
+            "description": "Liveness probe: is the process running? No DB required."
+          }
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/health/ready",
+            "description": "Readiness probe: can we serve traffic? Returns 503 if DB is down."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.access_token) {",
+                  "  pm.collectionVariables.set('access_token', json.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"your-password\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login",
+            "description": "Authenticate and receive JWT. Token is saved to collection variable 'access_token'."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/auth/logout",
+            "description": "Logout (no-op; in production would revoke token)."
+          }
+        },
+        {
+          "name": "Refresh",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refresh_token}}\"\n}\n"
+            },
+            "url": "{{base_url}}/api/v1/auth/refresh",
+            "description": "Exchange refresh token for new access_token and refresh_token (rotation)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Audit",
+      "item": [
+        {
+          "name": "List audit entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/audit?user_id=&resource=&action=&limit=100&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "audit"],
+              "query": [
+                {"key": "user_id", "value": "", "description": "Filter by user ID"},
+                {"key": "resource", "value": "", "description": "Filter by resource (e.g. auth, product)"},
+                {"key": "action", "value": "", "description": "Filter by action (e.g. login, create)"},
+                {"key": "limit", "value": "100"},
+                {"key": "offset", "value": "0"}
+              ]
+            },
+            "description": "List audit entries. Admin only."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Get summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/dashboard/summary",
+            "description": "Dashboard summary: total_sales, total_orders, profit, products_sold, top_selling_product_sold."
+          }
+        },
+        {
+          "name": "Low stock",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/dashboard/low-stock",
+            "description": "Items below low-stock threshold."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "List products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/products?q=&status=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "products"],
+              "query": [
+                {"key": "q", "value": "", "description": "Search query"},
+                {"key": "status", "value": "", "description": "Filter by status"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create product",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_code\": \"PROD-001\",\n  \"sku\": \"SKU-001\",\n  \"name\": \"Brake Pad Set\",\n  \"category\": \"Brakes\",\n  \"description\": \"Front brake pads\",\n  \"price\": 49.99,\n  \"cost\": 25.00,\n  \"is_active\": true,\n  \"variants\": [\n    {\n      \"variant_code\": \"V1\",\n      \"sku\": \"SKU-001-V1\",\n      \"name\": \"Standard\",\n      \"size\": null,\n      \"price\": 49.99,\n      \"cost\": 25.00\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/api/v1/products",
+            "description": "Create a new product with optional variants."
+          }
+        },
+        {
+          "name": "Get product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/1",
+            "description": "Get product by ID."
+          }
+        },
+        {
+          "name": "Update product",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"SKU-001-UPD\",\n  \"name\": \"Brake Pad Set (Updated)\",\n  \"category\": \"Brakes\",\n  \"description\": \"Updated description\",\n  \"price\": 54.99,\n  \"cost\": 26.00,\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/api/v1/products/1",
+            "description": "Update product. All fields optional."
+          }
+        },
+        {
+          "name": "Delete product",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/1",
+            "description": "Delete product by ID."
+          }
+        },
+        {
+          "name": "Get variants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/1/variants",
+            "description": "List variants for a product."
+          }
+        },
+        {
+          "name": "Add variant",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variant_code\": \"V2\",\n  \"sku\": \"SKU-001-V2\",\n  \"name\": \"Premium\",\n  \"size\": null,\n  \"price\": 69.99,\n  \"cost\": 35.00,\n  \"stocks\": 10,\n  \"low_stock_threshold\": 5,\n  \"description\": null\n}"
+            },
+            "url": "{{base_url}}/api/v1/products/1/variants",
+            "description": "Add a variant to a product. Optional: stocks, low_stock_threshold, description. If not provided, inventory is created with stocks=0."
+          }
+        },
+        {
+          "name": "Update variant",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variant_code\": \"V2\",\n  \"sku\": \"SKU-001-V2\",\n  \"name\": \"Premium Plus\",\n  \"size\": null,\n  \"price\": 74.99,\n  \"cost\": 38.00\n}"
+            },
+            "url": "{{base_url}}/api/v1/products/1/variants/1",
+            "description": "Update variant. URL: product_id and variant_id (variant must belong to product)."
+          }
+        },
+        {
+          "name": "Delete variant",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/1/variants/1",
+            "description": "Delete variant. URL: product_id and variant_id."
+          }
+        },
+        {
+          "name": "Add product image",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://example.com/image.jpg\",\n  \"sort_order\": 0\n}\n"
+            },
+            "url": "{{base_url}}/api/v1/products/1/images",
+            "description": "Add image to product. URL: product_id."
+          }
+        },
+        {
+          "name": "Delete product image",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/products/1/images/1",
+            "description": "Delete product image. URL: product_id, image_id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "List inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/inventory?low_stock=&product_id=&variant_id=&q=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "inventory"],
+              "query": [
+                {"key": "low_stock", "value": "", "description": "true = only items where stocks < low_stock_threshold (optional)"},
+                {"key": "product_id", "value": "", "description": "Filter by product ID (optional)"},
+                {"key": "variant_id", "value": "", "description": "Filter by variant ID (optional)"},
+                {"key": "q", "value": "", "description": "Search by product name, product sku, variant name, or variant sku (optional)"}
+              ]
+            },
+            "description": "List all inventory with variant and product info. All filters optional. Use q to search by product name, product sku, variant name, or variant sku."
+          }
+        },
+        {
+          "name": "Adjust variant inventory",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stocks_delta\": 5,\n  \"reason\": \"Restock\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/products/1/variants/1/inventory/adjust",
+            "description": "Adjust stocks for a variant by delta (can be negative). URL: product_id and variant_id."
+          }
+        },
+        {
+          "name": "Patch variant inventory",
+          "request": {
+            "method": "PATCH",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"low_stock_threshold\": 10,\n  \"description\": \"Main store\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/products/1/variants/1/inventory",
+            "description": "Update low_stock_threshold and/or description for a variant's inventory. URL: product_id and variant_id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "List orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/orders",
+            "description": "List all orders."
+          }
+        },
+        {
+          "name": "Get order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/orders/1",
+            "description": "Get order by ID."
+          }
+        },
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_no\": \"ORD-001\",\n  \"customer_id\": null,\n  \"items\": [\n    {\n      \"product_id\": 1,\n      \"variant_id\": 1,\n      \"name\": \"Brake Pad Set\",\n      \"variant_label\": \"Standard\",\n      \"quantity\": 2,\n      \"unit_price\": 49.99\n    }\n  ]\n}"
+            },
+            "url": "{{base_url}}/api/v1/orders",
+            "description": "Create a new order. Optional customer_id: set to a mechanic customer ID to apply mechanic discount; omit or null for no discount."
+          }
+        },
+        {
+          "name": "Update order status",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"COMPLETED\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/orders/1/status",
+            "description": "Update order status. Values: ACTIVE, COMPLETED, CANCELLED."
+          }
+        },
+        {
+          "name": "List order statuses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/order-statuses",
+            "description": "List order status reference (ACTIVE, COMPLETED, CANCELLED, REFUNDED)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "POS",
+      "item": [
+        {
+          "name": "Create order",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_no\": \"POS-001\",\n  \"customer_id\": null,\n  \"items\": []\n}"
+            },
+            "url": "{{base_url}}/api/v1/pos/orders",
+            "description": "Create order from POS."
+          }
+        },
+        {
+          "name": "Add item to order",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1,\n  \"variant_id\": 1,\n  \"name\": \"Brake Pad Set\",\n  \"variant_label\": \"Standard\",\n  \"quantity\": 1,\n  \"unit_price\": 49.99\n}"
+            },
+            "url": "{{base_url}}/api/v1/pos/orders/1/items",
+            "description": "Add line item to order."
+          }
+        },
+        {
+          "name": "Update order item",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/pos/orders/1/items/1?quantity=2&unit_price=49.99",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "pos", "orders", "1", "items", "1"],
+              "query": [
+                {"key": "quantity", "value": "2"},
+                {"key": "unit_price", "value": "49.99"}
+              ]
+            },
+            "description": "Update quantity and/or unit_price for an order item."
+          }
+        },
+        {
+          "name": "Delete order item",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/pos/orders/1/items/1",
+            "description": "Remove item from order."
+          }
+        },
+        {
+          "name": "Checkout",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/pos/orders/1/checkout",
+            "description": "Checkout order (validation/lock placeholder)."
+          }
+        },
+        {
+          "name": "Payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/pos/orders/1/payment",
+            "description": "Mark order as COMPLETED after payment."
+          }
+        },
+        {
+          "name": "Get receipt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/pos/orders/1/receipt",
+            "description": "Get receipt data for order."
+          }
+        },
+        {
+          "name": "Return item",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 1\n}\n"
+            },
+            "url": "{{base_url}}/api/v1/pos/orders/1/items/1/return",
+            "description": "Return part or all of a line. Only for COMPLETED orders. URL: order_id, item_id."
+          }
+        },
+        {
+          "name": "Refund order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/pos/orders/1/refund",
+            "description": "Full refund: set order status to REFUNDED. Only for COMPLETED orders."
+          }
+        },
+        {
+          "name": "Set order customer",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": 1\n}\n"
+            },
+            "url": "{{base_url}}/api/v1/pos/orders/1/customer",
+            "description": "Attach or clear customer on order (e.g. mechanic for discount). Use customer_id: null to clear. Recalculates totals."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "List customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/customers",
+            "description": "List all customers (retail, mechanic)."
+          }
+        },
+        {
+          "name": "Get customer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/customers/1",
+            "description": "Get customer by ID."
+          }
+        },
+        {
+          "name": "Create customer",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Joe Mechanic\",\n  \"customer_type\": \"mechanic\",\n  \"discount_percent\": 10\n}\n"
+            },
+            "url": "{{base_url}}/api/v1/customers",
+            "description": "Create customer. customer_type: retail or mechanic. discount_percent optional (mechanic: override or use default rule)."
+          }
+        },
+        {
+          "name": "Update customer",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Joe Mechanic\",\n  \"customer_type\": \"mechanic\",\n  \"discount_percent\": 15\n}\n"
+            },
+            "url": "{{base_url}}/api/v1/customers/1",
+            "description": "Update customer. All fields optional."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Sales report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/sales?range=monthly",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "sales"],
+              "query": [{"key": "range", "value": "monthly", "description": "monthly or yearly"}]
+            },
+            "description": "Sales report: total_income, total_sales, total_profit."
+          }
+        },
+        {
+          "name": "Orders report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/orders?range=monthly&status=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "orders"],
+              "query": [
+                {"key": "range", "value": "monthly"},
+                {"key": "status", "value": "", "description": "Filter by status"}
+              ]
+            },
+            "description": "Orders report with optional status filter."
+          }
+        },
+        {
+          "name": "Products report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/products?range=monthly",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "products"],
+              "query": [{"key": "range", "value": "monthly"}]
+            },
+            "description": "Products report: units_sold, revenue, profit per product."
+          }
+        },
+        {
+          "name": "Inventory report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/reports/inventory",
+            "description": "Inventory report: quantities, low-stock, value at cost."
+          }
+        },
+        {
+          "name": "Customers report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/customers?range=monthly&format=json",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "customers"],
+              "query": [
+                {"key": "range", "value": "monthly"},
+                {"key": "start_date", "value": "", "description": "Start date YYYY-MM-DD"},
+                {"key": "end_date", "value": "", "description": "End date YYYY-MM-DD"},
+                {"key": "format", "value": "json", "description": "json or csv"}
+              ]
+            },
+            "description": "Customers report: order count, total sales, total discount per customer in period. Use format=csv for export."
+          }
+        },
+        {
+          "name": "Analytics report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reports/analytics?range=monthly&granularity=daily&top_limit=10&format=json",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reports", "analytics"],
+              "query": [
+                {"key": "range", "value": "monthly", "description": "monthly or yearly when no dates given"},
+                {"key": "start_date", "value": "", "description": "Start date YYYY-MM-DD"},
+                {"key": "end_date", "value": "", "description": "End date YYYY-MM-DD"},
+                {"key": "granularity", "value": "daily", "description": "Time buckets for graph: daily, monthly, yearly"},
+                {"key": "top_limit", "value": "10", "description": "Number of top products to return (1-100)"},
+                {"key": "format", "value": "json", "description": "json or csv"}
+              ]
+            },
+            "description": "One-call owner dashboard: summary (order_count, total_sales, total_profit, profit_margin_pct, average_order_value), previous_period (trend vs prior period), time_series + time_series_monthly (last 12 months), top_products, revenue_by_category, orders_by_status (pipeline), low_stock_snapshot (count + items). Set granularity to daily|monthly|yearly for main chart."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users?q=",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users"],
+              "query": [{"key": "q", "value": "", "description": "Search query"}]
+            },
+            "description": "List users. Optional search q."
+          }
+        },
+        {
+          "name": "Create user",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New User\",\n  \"email\": \"newuser@example.com\",\n  \"password\": \"secure-password\",\n  \"role\": \"Staff\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/api/v1/users",
+            "description": "Create user. role: Admin or Staff."
+          }
+        },
+        {
+          "name": "Update user",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Name\",\n  \"role\": \"Staff\",\n  \"is_active\": true\n}"
+            },
+            "url": "{{base_url}}/api/v1/users/1",
+            "description": "Update user. All fields optional."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Roles",
+      "item": [
+        {
+          "name": "List permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/roles/permissions",
+            "description": "List all permission codes (for assigning to roles)."
+          }
+        },
+        {
+          "name": "List roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/roles",
+            "description": "List all roles with permission_codes."
+          }
+        },
+        {
+          "name": "Get role",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/roles/1",
+            "description": "Get role by ID."
+          }
+        },
+        {
+          "name": "Create role",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Manager\",\n  \"permission_codes\": [\"dashboard\", \"products\", \"inventory\", \"order\", \"pos\", \"reports\"]\n}"
+            },
+            "url": "{{base_url}}/api/v1/roles",
+            "description": "Create role with permission codes."
+          }
+        },
+        {
+          "name": "Update role",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Manager Updated\",\n  \"permission_codes\": [\"dashboard\", \"products\", \"inventory\", \"order\", \"pos\", \"reports\", \"users\"]\n}"
+            },
+            "url": "{{base_url}}/api/v1/roles/1",
+            "description": "Update role. All fields optional."
+          }
+        },
+        {
+          "name": "Delete role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/roles/1",
+            "description": "Delete role (204). Fails if role in use."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "List employees",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/employees",
+            "description": "List all employees."
+          }
+        },
+        {
+          "name": "Create employee",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"position\": \"Sales\",\n  \"address\": \"123 Main St\",\n  \"contact\": \"+1234567890\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/employees",
+            "description": "Create employee."
+          }
+        },
+        {
+          "name": "Update employee",
+          "request": {
+            "method": "PUT",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"position\": \"Senior Sales\",\n  \"address\": \"123 Main St\",\n  \"contact\": \"+1234567890\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/employees/1",
+            "description": "Update employee. All fields optional."
+          }
+        },
+        {
+          "name": "Delete employee",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/employees/1",
+            "description": "Delete employee by ID."
+          }
+        }
+      ]
+    }
+  ]
+}

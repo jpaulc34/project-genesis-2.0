@@ -1,0 +1,10 @@
+# Production overrides: use with docker compose -f docker-compose.yml -f docker-compose.prod.yml
+# Requires ENV=prod in .env (or set in environment).
+# - No source volume: app runs from image only.
+# - Entrypoint still runs migrations and starts gunicorn when ENV=prod.
+
+version: "3.9"
+
+services:
+  api:
+    volumes: []  # override dev bind mount; run from image only

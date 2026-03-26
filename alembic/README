@@ -1,0 +1,11 @@
+RJR Autoparts API – Alembic migrations
+
+The database URL is taken from app.core.config.settings (DATABASE_URL).
+Ensure .env has DATABASE_URL set (e.g. your external database connection string).
+
+Commands (run from project root, with venv activated):
+
+  alembic revision --autogenerate -m "description"   # create a new migration from model changes
+  alembic upgrade head                               # apply all pending migrations
+  alembic downgrade -1                                # roll back one revision
+  alembic history                                    # list revisions
